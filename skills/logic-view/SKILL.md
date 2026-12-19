@@ -9,15 +9,15 @@ Before code or tests, read `references/dsl.md` and the closest example in `examp
 
 ## Write
 
-- Each `own` view has a signature and short `doc:` purpose. Include cost (state unknown bounds), assumptions, guarantees, and steps as needed; share assumptions in the parent. Nest only logic-checking details.
-- When a view changes or returns something, `ensure:` states result or structural change. Add `fx:` only for extra structure effects callers need; don't repeat ensure, cost, or incidental movement. Purpose, result, and mechanism are distinct; include each required line.
+- Each `own` view has a signature and short `doc:` purpose. Include cost (state unknown bounds), assumptions, and steps as needed; share assumptions in the parent. Nest only logic-checking details.
+- Put preconditions in `assume:` and postconditions in `ensure:`/`fx:`. A view that changes or returns something has `ensure:` stating its result or structural change; constructors state the initial structure. `fx:` adds only caller-visible structure effects beyond `ensure:`, not incidental movement. Purpose, result, and mechanism are distinct.
 - Mark views `own`, `lib`, or `new`. For `lib`, state relied-on behavior. Clarify call assumptions in its view or at the call.
 - Every variable has a `var:` meaning shown on hover. `state:` names stored data; layout rules and other relations go in `inv:`.
-- Keep assumptions affecting logic or cost, usually one short line. Each step states one action in one short sentence. Split sequences joined by `and`, `then`, or semicolons, including in examples. A call and return, or mutation and index update, are separate actions. Summarize actions; don't transcribe field or branch updates.
-- Avoid repeated facts across contracts and steps. The member list shows the API. Add a helpful reason in one short `why:` sentence behind a marker.
+- Keep assumptions affecting logic or cost short. A step summarizes one abstract action, without transcribing field or branch updates. Calls, returns, mutations, and index repairs take separate steps. Split sequences joined by `and`, `then`, or semicolons, including those in examples.
+- State each fact once; the member list shows the API. Add a helpful reason in one short `why:` sentence behind a marker.
 - Write in the conversation language; use precise LaTeX. Use abstract data and errors; omit programming-language names, library types, exception names, and file names. One short sentence per row; no paragraphs in `assume`, `ensure`, `doc`, or steps.
 
-Before rendering, check required rows and brevity. Follow the DSL.
+Before rendering, check docs and results, variable meanings, actions per step, and short rows. Follow the DSL.
 
 Save the `.view` beside the task plan, or in `logic-view/` at the project root if there is no plan location. Do not commit.
 
