@@ -9,7 +9,7 @@ For logic-dense work, make a `.view` before writing implementation or tests. Rea
 
 ## Write the view
 
-- Put the main view first. Make it readable on its own: signature, cost when useful, assumptions, guarantees, and a few short steps. Put detail in nested steps or named views.
+- Put the main view first. Make it readable on its own: signature, cost (state any unknown bound), assumptions, guarantees, and a few short steps. Put detail in nested steps or named views.
 - Mark each named view `own` (written here), `lib` (provided elsewhere), or `new` (not implemented yet). For a `lib` view, state what the design relies on.
 - Give every variable a one-sentence meaning with `var:`. For each called function, make its assumptions clear in its view or at the call site.
 - For every nontrivial step, include an invariant or explain why the step is valid. Use plain language in the conversation language; use LaTeX where precision helps.
