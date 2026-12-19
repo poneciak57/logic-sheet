@@ -5,19 +5,19 @@ description: Before implementing a logic-dense algorithm, data structure, protoc
 
 # Logic view
 
-Before code or tests, read `references/dsl.md` and the closest example in `examples/`. The rules below help a reader who knows basic data structures and roughly 90% of the notation quickly understand difficult logic in Lamport's spirit, with enough detail to follow and no wall of text. Use examples for density; follow the shape and step rules below.
+Before code or tests, read `references/dsl.md` and the closest example in `examples/`. These rules help readers who know basic data structures and roughly 90% of notation quickly understand difficult logic in Lamport's spirit: enough to follow, without a wall of text. Examples set density; rules below set shape and steps.
 
 ## Write
 
-- Each `own` view has a signature and short `doc:` purpose. Include cost (state unknown bounds), assumptions, and steps as needed; share assumptions in the parent. Nest only logic-checking details.
-- Put preconditions in `assume:` and postconditions in `ensure:`/`fx:`. A view that changes or returns something has `ensure:` stating its result or structural change; constructors state the initial structure. `fx:` adds only caller-visible structure effects beyond `ensure:`, not incidental movement. Purpose, result, and mechanism are distinct.
+- Each `own` view has signature, cost (state unknown bounds), and one short `doc:` purpose. Add only needed assumptions and steps; cover requested behavior and essential helpers, avoiding extra API or machinery.
+- `doc:` states purpose, `ensure:` result, and steps mechanism. Changing or returning views need `ensure:`; constructors state initial structure. `assume:` holds preconditions. Share common assumptions and effects in the parent. `fx:` adds only caller-visible structure effects beyond `ensure:`.
 - Mark views `own`, `lib`, or `new`. For `lib`, state relied-on behavior. Clarify call assumptions in its view or at the call.
 - Every variable has a `var:` meaning shown on hover. `state:` names stored data; layout rules and other relations go in `inv:`.
-- Keep assumptions affecting logic or cost short. A step summarizes one abstract action, without transcribing field or branch updates. Calls, returns, mutations, and index repairs take separate steps. Split sequences joined by `and`, `then`, or semicolons, including those in examples.
-- State each fact once; the member list shows the API. Add a helpful reason in one short `why:` sentence behind a marker.
+- Keep logic/cost assumptions short. One step summarizes one logical operation, not each field write; don't transcribe field or branch updates. Split sequential actions joined by `and`, `then`, or semicolons, including in examples. Separate a storage mutation from its index repair and a mutating call from its outward return; one index repair may summarize related entries.
+- State each fact once. The member list shows the API. Add a short `why:` only for a reason not clear from the contract or step; keep it behind a marker.
 - Write in the conversation language; use precise LaTeX. Use abstract data and errors; omit programming-language names, library types, exception names, and file names. One short sentence per row; no paragraphs in `assume`, `ensure`, `doc`, or steps.
 
-Before rendering, check docs and results, variable meanings, actions per step, and short rows. Follow the DSL.
+Before rendering, check docs/results, every variable meaning, one logical action per step, and brevity. Match same-scope example density by shortening rows, never dropping required content or combining actions. Follow the DSL.
 
 Save the `.view` beside the task plan, or in `logic-view/` at the project root if there is no plan location. Do not commit.
 
