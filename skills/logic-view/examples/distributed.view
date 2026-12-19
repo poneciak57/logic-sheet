@@ -1,0 +1,113 @@
+
+== tpc : own
+type: protocol
+sig: \mathrm{2PC}(C,\ P_1 \dots P_k)
+doc: atomic commit of one transaction across $k$ participants, driven by one coordinator
+var: C | the coordinator node
+var: P | $P_i$ is the $i$-th participant
+var: i | index of a participant, from 1 to $k$
+var: k | how many participants take part
+var: tx | the transaction being committed
+assume: nodes crash and recover with their log intact
+assume: messages can be lost, delayed or duplicated, never corrupted
+msg: $\mathrm{Prepare}(tx)$, $C \to$ every $P_i$
+msg: $\mathrm{Vote}(tx,\ yes \mid no)$, $P_i \to C$
+msg: $\mathrm{Decision}(tx,\ commit \mid abort)$, $C \to$ every $P_i$
+msg: $\mathrm{Ack}(tx)$, $P_i \to C$
+inv: atomicity: no two nodes decide differently
+inv: validity: $commit \Rightarrow$ every $P_i$ voted $yes$
+inv: a $P_i$ that voted $yes$ never decides alone; it is *in doubt* until it hears from $C$
+fx: blocking: if $C$ crashes after the votes, in-doubt participants hold their locks until it returns
+
+== tpc.coordinator : own
+type: role
+sig: \mathrm{Coordinator}
+doc: collects votes and makes the one decision
+var: V | votes received so far; $V_{yes}$ are the yes votes among them
+var: dec | the coordinator's decision, $\bot$ while undecided
+var: d | the outcome being decided or applied
+var: b | the vote of one participant
+state: $V$: votes received so far
+state: $dec \in \{\bot,\ commit,\ abort\}$, in the log
+inv: $dec$ is logged before any $\mathrm{Decision}$ is sent, and never changes
+inv: $dec = commit \Rightarrow |V_{yes}| = k$
+
+== tpc.coordinator.begin : own
+sig: \mathrm{begin}(tx)
+doc: phase 1, ask everyone
+- $V \gets \emptyset$; broadcast $\mathrm{Prepare}(tx)$; arm the vote timeout
+
+== tpc.coordinator.on_vote : own
+sig: \mathbf{on}\ \mathrm{Vote}(tx, b)\ \mathbf{from}\ P_i
+doc: decide as soon as the outcome is fixed
+- ignore if $dec \ne \bot$; else $V_i \gets b$
+- if $b = no$: @tpc.coordinator.decide $(abort)$
+- if $|V_{yes}| = k$: @tpc.coordinator.decide $(commit)$
+
+== tpc.coordinator.on_timeout : own
+sig: \mathbf{on}\ \text{vote timeout}
+doc: a silent participant counts as a no
+- if $dec = \bot$: @tpc.coordinator.decide $(abort)$
+
+== tpc.coordinator.decide : own
+sig: \mathrm{decide}(d)
+doc: phase 2, the commit point
+assume: $dec = \bot$
+ensure: $dec' = d$ and it is durable before anyone can observe it
+- append $d$ to the log; fsync
+  why: this write is the commit point; before it a crash means abort, after it $d$ is final
+- $dec \gets d$; broadcast $\mathrm{Decision}(tx, d)$
+- resend to every $P_i$ that has not sent $\mathrm{Ack}$
+  dec: number of missing acks, assuming each $P_i$ eventually recovers
+
+== tpc.coordinator.recover : own
+sig: \mathrm{recover}()
+doc: restart after a crash
+ensure: the outcome equals the logged one, if any was logged
+- log holds $d$: resume resending $\mathrm{Decision}(tx, d)$
+- log holds none: @tpc.coordinator.decide $(abort)$
+  why: no $\mathrm{Decision}$ was ever sent, so nobody has committed
+
+== tpc.participant : own
+type: role
+sig: \mathrm{Participant}
+doc: does the work, votes, then obeys
+var: st | where this participant stands in the protocol
+state: $st \in \{init,\ ready,\ committed,\ aborted\}$, in the log
+inv: only $init \to ready \to \{committed,\ aborted\}$ and $init \to aborted$
+inv: $st = ready$ is durable and keeps every lock of $tx$
+
+== tpc.participant.on_prepare : own
+sig: \mathbf{on}\ \mathrm{Prepare}(tx)
+doc: vote; a yes is a promise to commit if told to
+ensure: $\mathrm{Vote}(yes)$ sent $\Rightarrow$ $st = ready$ is on disk
+- if $tx$ cannot commit locally: $st \gets aborted$; reply $\mathrm{Vote}(no)$
+- else log $ready$ with redo data; fsync; $st \gets ready$; reply $\mathrm{Vote}(yes)$
+  why: after a yes it must be able to commit even across its own crash
+
+== tpc.participant.on_decision : own
+sig: \mathbf{on}\ \mathrm{Decision}(tx, d)
+doc: apply the outcome; safe to receive twice
+ensure: $st' = d$; applying a duplicate changes nothing
+- if $st \in \{committed,\ aborted\}$: reply $\mathrm{Ack}$ only
+- apply $d$; log it; release locks; $st \gets d$; reply $\mathrm{Ack}$
+
+== tpc.participant.on_timeout : own
+sig: \mathbf{on}\ \text{silence from } C
+doc: what a participant may do on its own
+- $st = init$: abort unilaterally
+  why: it has not voted yes, so $C$ cannot have committed
+- $st = ready$: keep locks; @ask_outcome $()$ until answered
+
+== tpc.participant.recover : own
+sig: \mathrm{recover}()
+doc: restart after a crash
+- log ends in a decision: nothing to do
+- log ends in $ready$: in doubt, continue as @tpc.participant.on_timeout
+- otherwise: $st \gets aborted$
+
+== ask_outcome : new
+sig: \mathrm{ask\_outcome}() \to d
+doc: termination protocol: ask $C$ (optionally peers) for the logged decision
+ensure: returns only a decision that $C$ has logged
+fx: retries forever while $C$ is unreachable

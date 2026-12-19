@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logic views prototype</title>
+<meta name="claude:search" content="A prototype reader for logic views: compact pseudocode with assumptions, guarantees and invariants written in LaTeX. Three examples (Dijkstra, an LRU cache, two-phase commit) can be drilled into step by step. Hovering a method name shows its contract, hovering a variable shows a one-sentence meaning, clicking a name opens it inline, and the plain-text source of each view can be shown.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* Layout idea: one narrow reading column; every drill-down opens in place, indented under its step. */
+:root{--bg:#f3f4f1;--surface:#fcfcfa;--ink:#1c2128;--muted:#667080;--line:#d8dbd4;--accent:#2f4fb5;
+--assume:#8f5d00;--ensure:#1f7a4d;--inv:#5b3fb0;--fx:#b3362c;
+--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14171c;--surface:#1b1f26;--ink:#e4e7ec;--muted:#8e98a8;--line:#2d333d;--accent:#8aa5ff;--assume:#e0a84a;--ensure:#5fc592;--inv:#b39cff;--fx:#f0857a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14171c;--surface:#1b1f26;--ink:#e4e7ec;--muted:#8e98a8;--line:#2d333d;--accent:#8aa5ff;--assume:#e0a84a;--ensure:#5fc592;--inv:#b39cff;--fx:#f0857a}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);padding:20px 16px 64px}
+main{max-width:820px;margin:0 auto}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.katex{font-size:1.04em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+.top h1{font-size:20px;font-weight:600;margin:0 0 2px;text-wrap:balance}
+.top p{margin:0;color:var(--muted);max-width:65ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:16px 0 10px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs a{padding:5px 12px;border:1px solid var(--line);border-radius:6px;text-decoration:none;color:var(--muted);font-weight:500}
+.tabs a[aria-current="page"]{background:var(--surface);color:var(--ink);border-color:var(--accent)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools button{padding:4px 10px;border:1px solid var(--line);border-radius:6px;font-size:13px;color:var(--muted)}
+.tools button:hover,.tabs a:hover{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin-top:12px}
+.legend .ref{cursor:default}
+
+
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.sheet.embedded,.sheet.bare{margin:6px 0 8px;border-left:3px solid var(--accent);border-radius:0 8px 8px 0;background:var(--bg)}
+.sheet.kind-lib.embedded{border-left-style:dotted}
+.sheet.kind-new.embedded{border-left-style:dashed}
+.headline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.sig{font-size:17px}
+.sheet.embedded .sig{font-size:15px}
+.cost{color:var(--muted)}
+.tag{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.doc{margin:2px 0 0;color:var(--muted)}
+.contract{display:flex;flex-direction:column;gap:2px}
+.rowline{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:baseline}
+.key{font:500 12px var(--mono);color:var(--muted);text-align:right}
+.k-assume .key{color:var(--assume)}.k-ensure .key{color:var(--ensure)}
+.k-inv .key{color:var(--inv)}.k-fx .key{color:var(--fx)}
+.k-why .val{color:var(--muted);font-style:italic}
+.val,.txt{min-width:0;overflow-wrap:anywhere}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.line{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:baseline}
+.num{font:500 12px var(--mono);color:var(--muted);text-align:right;white-space:nowrap}
+button.num{color:var(--accent)}
+.car{display:inline-block;margin-left:3px;transition:transform .12s}
+[aria-expanded="true"]>.car{transform:rotate(90deg)}
+.sub{margin:4px 0 6px 28px;padding:6px 0 6px 10px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.slot{margin-left:28px}
+.slot:empty{display:none}
+.ref{font:500 13px var(--mono);color:var(--accent);border-bottom:1.5px solid currentColor;line-height:1.2}
+.ref-lib{border-bottom-style:dotted;color:var(--ink)}
+.ref-new{border-bottom-style:dashed;color:var(--fx)}
+.ref sup{font-size:9px;margin-left:2px;letter-spacing:.04em}
+.ref[aria-expanded="true"]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.members{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:10px}
+.mlabel{font:500 12px var(--mono);color:var(--muted);margin-bottom:2px}
+.mrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;width:100%;text-align:left;padding:4px 6px;border-radius:5px}
+.mrow:hover{background:var(--bg)}
+.mrow .car{color:var(--accent);margin:0}
+.mdoc{color:var(--muted);flex:1 1 220px}
+#pop{position:fixed;z-index:10;max-width:min(460px,calc(100vw - 24px));pointer-events:none;box-shadow:0 6px 24px rgb(0 0 0 / .18)}
+#pop .sheet{border-color:var(--accent);padding:10px 12px;gap:6px}
+[data-v]{cursor:help;border-radius:3px}
+[data-v]:hover{background:color-mix(in srgb,var(--inv) 22%,transparent)}
+.varcard{flex-direction:row!important;align-items:baseline;gap:10px!important}
+#pop .hint{font-size:12px;color:var(--muted)}
+#src{margin:12px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font:12.5px/1.5 var(--mono);overflow-x:auto;white-space:pre;tab-size:2}
+.srcnote{font-size:13px;color:var(--muted);margin:14px 0 0}
+
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<h1>Logic views</h1>
+  <p>The agent writes the logic as a view. You read the top level, open only what you doubt, then approve. All three views below are examples.</p>
+</header>
+<div class="bar">
+<nav class="tabs" aria-label="Examples">
+    <a href="#algorithm">Algorithm</a>
+    <a href="#data-structure">Data structure</a>
+    <a href="#distributed">Distributed</a>
+  </nav>
+  <div class="tools">
+    <button id="expand" type="button">Expand all steps</button>
+    <button id="collapse" type="button">Collapse</button>
+    <button id="source" type="button" aria-expanded="false">Show source</button>
+  </div>
+</div>
+<div id="view"></div>
+<p class="srcnote" id="srcnote" hidden></p>
+<pre id="src" hidden></pre>
+<div class="legend">
+  <span><b>1 ▸</b> step with detail inside</span>
+  <span><span class="ref ref-own">name</span> written in this plan</span>
+  <span><span class="ref ref-lib">name<sup>lib</sup></span> library</span>
+  <span><span class="ref ref-new">name<sup>new</sup></span> to be written</span>
+  <span>Hover a name for its contract, click to read it.</span>
+  <span>Hover a variable for its meaning.</span>
+</div>
+<div id="pop" hidden></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = { parse: api.parse };
+  if (typeof root !== 'undefined') root.parse = api.parse;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const HEAD_KEYS = ['sig', 'doc', 'cost', 'type'];
+
+  // Return the named views and the first declared name, including integer names.
+  function parse(src, file) {
+    const out = {};
+    let root;
+    let stack = [];
+    for (const raw of src.split('\n')) {
+      if (!raw.trim()) continue;
+      const head = raw.match(/^==\s*([\w.]+)\s*:\s*(\w+)/);
+      if (head) {
+        if (root === undefined) root = head[1];
+        const sheet = { name: head[1], kind: head[2], type: 'fn', file, vars: [], attrs: [], steps: [] };
+        out[sheet.name] = sheet;
+        stack = [{ indent: -1, node: sheet }];
+        continue;
+      }
+      const indent = raw.match(/^ */)[0].length;
+      const line = raw.trim();
+      while (stack.length > 1 && stack[stack.length - 1].indent >= indent) stack.pop();
+      const parent = stack[stack.length - 1].node;
+      if (line.startsWith('- ')) {
+        const step = { text: line.slice(2), attrs: [], steps: [] };
+        parent.steps.push(step);
+        stack.push({ indent, node: step });
+      } else {
+        const kv = line.match(/^(\w+):\s*(.*)$/);
+        if (!kv) continue;
+        if (kv[1] === 'var') {
+          const cut = kv[2].indexOf('|');
+          stack[0].node.vars.push([kv[2].slice(0, cut).trim(), kv[2].slice(cut + 1).trim()]);
+          continue;
+        }
+        if (HEAD_KEYS.includes(kv[1]) && stack.length === 1) parent[kv[1]] = kv[2];
+        else parent.attrs.push([kv[1], kv[2]]);
+      }
+    }
+    return { views: out, root };
+  }
+  return { parse };
+});
+
+</script>
+<script>
+const SOURCES = JSON.parse("{\"algorithm\":\"\\n== dijkstra : own\\nsig: \\\\mathrm{dijkstra}(G, s) \\\\to d\\ncost: O((V+E)\\\\log V)\\ndoc: single-source shortest paths with lazy deletion from the queue\\nvar: G | the directed graph, with vertices $V$ and edges $E$\\nvar: V | vertices of $G$; inside a cost, how many there are\\nvar: E | edges of $G$; inside a cost, how many there are\\nvar: s | the source vertex\\nvar: w | $w(u,v)$ is the cost of the edge from $u$ to $v$\\nvar: d | $d_v$ is the best distance from $s$ to $v$ found so far\\nvar: \\\\delta | $\\\\delta(s,v)$ is the true shortest distance from $s$ to $v$\\nvar: Q | priority queue of (distance, vertex) pairs; may hold outdated pairs\\nvar: S | settled vertices, whose distance is final\\nvar: k | the distance recorded when this queue entry was pushed\\nvar: u | the vertex being settled this round\\nvar: v | any vertex; in relax, the neighbour being improved\\nassume: $\\\\forall (u,v) \\\\in E:\\\\ w(u,v) \\\\ge 0$\\nassume: every path length fits the integer type (else use saturating add)\\nensure: $\\\\forall v:\\\\ d_v = \\\\delta(s,v)$, with $\\\\infty$ when unreachable\\n- $d_s \\\\gets 0$, every other $d_v \\\\gets \\\\infty$; $Q \\\\gets \\\\{(0, s)\\\\}$ in a @BinaryHeap ordered by smallest $d$\\n- drain $Q$, settling one vertex per round into $S$\\n  inv: $\\\\forall v \\\\in S:\\\\ d_v = \\\\delta(s,v)$\\n  inv: $\\\\forall v \\\\notin S:\\\\ d_v$ = shortest $s \\\\leadsto v$ path whose interior lies in $S$\\n  inv: $\\\\forall u \\\\in S,\\\\ v \\\\notin S:\\\\ d_u \\\\le d_v$\\n  dec: $|Q|$ + number of edges not yet relaxed\\n  - $(k, u) \\\\gets Q.\\\\mathrm{pop\\\\_min}()$\\n  - if $k > d_u$: skip, the entry is stale\\n    why: $u$ was pushed again with a smaller key and is already settled\\n  - $S \\\\gets S \\\\cup \\\\{u\\\\}$; for each $(u,v) \\\\in E$: @relax $(u, v)$\\n- return $d$\\n\\n== relax : own\\nsig: \\\\mathrm{relax}(u, v)\\ncost: O(\\\\log V)\\ndoc: improve $d_v$ by going through $u$\\nassume: $d_u = \\\\delta(s,u)$\\nensure: $d_v' = \\\\min(d_v,\\\\ d_u + w(u,v))$\\nfx: may push to $Q$; the old entry for $v$ stays and becomes stale\\n- if $d_u + w(u,v) \u003c d_v$: $d_v \\\\gets d_u + w(u,v)$; $Q.\\\\mathrm{push}(d_v, v)$\\n\\n== BinaryHeap : lib\\nsig: \\\\mathrm{BinaryHeap}\\\\langle T \\\\rangle\\ncost: \\\\text{push, pop } O(\\\\log n)\\ndoc: std::collections::BinaryHeap. A max-heap, so wrap keys in Reverse for a min-queue.\\ninv: pop returns a greatest element\\nfx: no decrease-key, which is why stale entries exist\\n\",\"data-structure\":\"\\n== lru : own\\ntype: struct\\nsig: \\\\mathrm{Lru}\\\\langle K, V \\\\rangle(cap)\\ndoc: fixed-capacity cache that evicts the least recently used key\\nvar: cap | the most entries the cache may hold\\nvar: map | index from a key to its node, for constant-time lookup\\nvar: order | every node, from most to least recently used\\nvar: K | key type\\nvar: V | value type\\nvar: k | the key being looked up or written\\nvar: v | the value stored under $k$\\nvar: n | the list node that holds one key and its value\\nstate: $map: K \\\\to \\\\mathrm{Node}$ in a @HashMap\\nstate: $order$: doubly linked list of nodes, front = most recent\\ninv: $1 \\\\le cap$ and $|map| \\\\le cap$\\ninv: $\\\\mathrm{keys}(map) = \\\\{ n.key : n \\\\in order \\\\}$, no key twice in $order$\\ninv: $order$ is sorted by last access, newest first\\n\\n== lru.get : own\\nsig: \\\\mathrm{get}(k) \\\\to v?\\ncost: O(1)\\ndoc: lookup that counts as an access\\nensure: hit $\\\\Rightarrow$ $k$ is at the front; miss $\\\\Rightarrow$ nothing changes\\n- $n \\\\gets map[k]$, else return $\\\\bot$\\n- @lru.touch $(n)$; return $n.val$\\n\\n== lru.put : own\\nsig: \\\\mathrm{put}(k, v)\\ncost: O(1)\\ndoc: insert or overwrite, counts as an access\\nensure: $map'[k] = v$ and $k$ is at the front\\nensure: at most one other key is removed, and it was the last of $order$\\n- if $k \\\\in map$: overwrite its value; @lru.touch $(n)$; return\\n- if $|map| = cap$: @lru.evict $()$\\n- $n \\\\gets \\\\mathrm{Node}(k, v)$; @list.push_front $(n)$; $map[k] \\\\gets n$\\n\\n== lru.peek : new\\nsig: \\\\mathrm{peek}(k) \\\\to v?\\ncost: O(1)\\ndoc: lookup that does not count as an access\\nensure: nothing changes, $order$ included\\n\\n== lru.touch : own\\nsig: \\\\mathrm{touch}(n)\\ncost: O(1)\\ndoc: move a node to the front\\nassume: $n \\\\in order$\\nensure: $n$ is the front; the relative order of all other nodes is unchanged\\n- @list.unlink $(n)$; @list.push_front $(n)$\\n\\n== lru.evict : own\\nsig: \\\\mathrm{evict}() \\\\to (k, v)\\ncost: O(1)\\ndoc: drop the least recently used entry\\nassume: $|map| \\\\ge 1$\\nensure: the removed entry was last in $order$; $|map'| = |map| - 1$\\n- $n \\\\gets$ back of $order$; @list.unlink $(n)$; remove $map[n.key]$; return its pair\\n\\n== list.unlink : new\\nsig: \\\\mathrm{unlink}(n)\\ncost: O(1)\\ndoc: detach a node from the list\\nassume: $n \\\\in order$\\nensure: $order' = order \\\\setminus \\\\{n\\\\}$, other nodes keep their order\\nfx: index-based arena, no raw pointers\\n\\n== list.push_front : new\\nsig: \\\\mathrm{push\\\\_front}(n)\\ncost: O(1)\\ndoc: attach a detached node as the new front\\nassume: $n \\\\notin order$\\nensure: $order' = [n] \\\\mathbin{+\\\\!\\\\!+} order$\\n\\n== HashMap : lib\\nsig: \\\\mathrm{HashMap}\\\\langle K, V \\\\rangle\\ncost: \\\\text{get, insert, remove } O(1) \\\\text{ expected}\\ndoc: std::collections::HashMap\\nassume: $K$: Hash + Eq, and equal keys hash equally\\n\",\"distributed\":\"\\n== tpc : own\\ntype: protocol\\nsig: \\\\mathrm{2PC}(C,\\\\ P_1 \\\\dots P_k)\\ndoc: atomic commit of one transaction across $k$ participants, driven by one coordinator\\nvar: C | the coordinator node\\nvar: P | $P_i$ is the $i$-th participant\\nvar: i | index of a participant, from 1 to $k$\\nvar: k | how many participants take part\\nvar: tx | the transaction being committed\\nassume: nodes crash and recover with their log intact\\nassume: messages can be lost, delayed or duplicated, never corrupted\\nmsg: $\\\\mathrm{Prepare}(tx)$, $C \\\\to$ every $P_i$\\nmsg: $\\\\mathrm{Vote}(tx,\\\\ yes \\\\mid no)$, $P_i \\\\to C$\\nmsg: $\\\\mathrm{Decision}(tx,\\\\ commit \\\\mid abort)$, $C \\\\to$ every $P_i$\\nmsg: $\\\\mathrm{Ack}(tx)$, $P_i \\\\to C$\\ninv: atomicity: no two nodes decide differently\\ninv: validity: $commit \\\\Rightarrow$ every $P_i$ voted $yes$\\ninv: a $P_i$ that voted $yes$ never decides alone; it is *in doubt* until it hears from $C$\\nfx: blocking: if $C$ crashes after the votes, in-doubt participants hold their locks until it returns\\n\\n== tpc.coordinator : own\\ntype: role\\nsig: \\\\mathrm{Coordinator}\\ndoc: collects votes and makes the one decision\\nvar: V | votes received so far; $V_{yes}$ are the yes votes among them\\nvar: dec | the coordinator's decision, $\\\\bot$ while undecided\\nvar: d | the outcome being decided or applied\\nvar: b | the vote of one participant\\nstate: $V$: votes received so far\\nstate: $dec \\\\in \\\\{\\\\bot,\\\\ commit,\\\\ abort\\\\}$, in the log\\ninv: $dec$ is logged before any $\\\\mathrm{Decision}$ is sent, and never changes\\ninv: $dec = commit \\\\Rightarrow |V_{yes}| = k$\\n\\n== tpc.coordinator.begin : own\\nsig: \\\\mathrm{begin}(tx)\\ndoc: phase 1, ask everyone\\n- $V \\\\gets \\\\emptyset$; broadcast $\\\\mathrm{Prepare}(tx)$; arm the vote timeout\\n\\n== tpc.coordinator.on_vote : own\\nsig: \\\\mathbf{on}\\\\ \\\\mathrm{Vote}(tx, b)\\\\ \\\\mathbf{from}\\\\ P_i\\ndoc: decide as soon as the outcome is fixed\\n- ignore if $dec \\\\ne \\\\bot$; else $V_i \\\\gets b$\\n- if $b = no$: @tpc.coordinator.decide $(abort)$\\n- if $|V_{yes}| = k$: @tpc.coordinator.decide $(commit)$\\n\\n== tpc.coordinator.on_timeout : own\\nsig: \\\\mathbf{on}\\\\ \\\\text{vote timeout}\\ndoc: a silent participant counts as a no\\n- if $dec = \\\\bot$: @tpc.coordinator.decide $(abort)$\\n\\n== tpc.coordinator.decide : own\\nsig: \\\\mathrm{decide}(d)\\ndoc: phase 2, the commit point\\nassume: $dec = \\\\bot$\\nensure: $dec' = d$ and it is durable before anyone can observe it\\n- append $d$ to the log; fsync\\n  why: this write is the commit point; before it a crash means abort, after it $d$ is final\\n- $dec \\\\gets d$; broadcast $\\\\mathrm{Decision}(tx, d)$\\n- resend to every $P_i$ that has not sent $\\\\mathrm{Ack}$\\n  dec: number of missing acks, assuming each $P_i$ eventually recovers\\n\\n== tpc.coordinator.recover : own\\nsig: \\\\mathrm{recover}()\\ndoc: restart after a crash\\nensure: the outcome equals the logged one, if any was logged\\n- log holds $d$: resume resending $\\\\mathrm{Decision}(tx, d)$\\n- log holds none: @tpc.coordinator.decide $(abort)$\\n  why: no $\\\\mathrm{Decision}$ was ever sent, so nobody has committed\\n\\n== tpc.participant : own\\ntype: role\\nsig: \\\\mathrm{Participant}\\ndoc: does the work, votes, then obeys\\nvar: st | where this participant stands in the protocol\\nstate: $st \\\\in \\\\{init,\\\\ ready,\\\\ committed,\\\\ aborted\\\\}$, in the log\\ninv: only $init \\\\to ready \\\\to \\\\{committed,\\\\ aborted\\\\}$ and $init \\\\to aborted$\\ninv: $st = ready$ is durable and keeps every lock of $tx$\\n\\n== tpc.participant.on_prepare : own\\nsig: \\\\mathbf{on}\\\\ \\\\mathrm{Prepare}(tx)\\ndoc: vote; a yes is a promise to commit if told to\\nensure: $\\\\mathrm{Vote}(yes)$ sent $\\\\Rightarrow$ $st = ready$ is on disk\\n- if $tx$ cannot commit locally: $st \\\\gets aborted$; reply $\\\\mathrm{Vote}(no)$\\n- else log $ready$ with redo data; fsync; $st \\\\gets ready$; reply $\\\\mathrm{Vote}(yes)$\\n  why: after a yes it must be able to commit even across its own crash\\n\\n== tpc.participant.on_decision : own\\nsig: \\\\mathbf{on}\\\\ \\\\mathrm{Decision}(tx, d)\\ndoc: apply the outcome; safe to receive twice\\nensure: $st' = d$; applying a duplicate changes nothing\\n- if $st \\\\in \\\\{committed,\\\\ aborted\\\\}$: reply $\\\\mathrm{Ack}$ only\\n- apply $d$; log it; release locks; $st \\\\gets d$; reply $\\\\mathrm{Ack}$\\n\\n== tpc.participant.on_timeout : own\\nsig: \\\\mathbf{on}\\\\ \\\\text{silence from } C\\ndoc: what a participant may do on its own\\n- $st = init$: abort unilaterally\\n  why: it has not voted yes, so $C$ cannot have committed\\n- $st = ready$: keep locks; @ask_outcome $()$ until answered\\n\\n== tpc.participant.recover : own\\nsig: \\\\mathrm{recover}()\\ndoc: restart after a crash\\n- log ends in a decision: nothing to do\\n- log ends in $ready$: in doubt, continue as @tpc.participant.on_timeout\\n- otherwise: $st \\\\gets aborted$\\n\\n== ask_outcome : new\\nsig: \\\\mathrm{ask\\\\_outcome}() \\\\to d\\ndoc: termination protocol: ask $C$ (optionally peers) for the logged decision\\nensure: returns only a decision that $C$ has logged\\nfx: retries forever while $C$ is unreachable\\n\"}");
+const ROOTS = JSON.parse("{\"algorithm\":\"dijkstra\",\"data-structure\":\"lru\",\"distributed\":\"tpc\"}");
+const IS_DEMO = true;
+const TABS = ROOTS;
+const SHEETS = {};
+const SRC = SOURCES;
+
+// ---- inline rendering: $math$, @refs, *emphasis*
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// ---- variables: "var: name | one sentence" lines; every use of the name in math becomes hoverable
+const VARS = [];
+function scope(sheet) {
+  if (sheet._scope) return sheet._scope;
+  const map = {};
+  const add = sh => sh.vars.forEach(([name, desc]) => {
+    if (name in map) return;
+    VARS.push({ name, desc, sheet: sh });
+    map[name] = VARS.length - 1;
+  });
+  add(sheet);                                             // own names first
+  for (let p = sheet.name; p.includes('.');) {            // then enclosing struct, role, protocol
+    p = p.slice(0, p.lastIndexOf('.'));
+    if (SHEETS[p]) add(SHEETS[p]);
+  }
+  Object.values(SHEETS).filter(x => x.file === sheet.file).forEach(add);   // then the rest of the plan
+  return sheet._scope = map;
+}
+function markVars(src, map) {
+  const names = Object.keys(map).sort((a, b) => b.length - a.length);
+  const wrap = n => `{\\htmlData{v=${map[n]}}{${n}}}`;
+  let out = '', i = 0, m;
+  while (i < src.length) {
+    const rest = src.slice(i);
+    if ((m = rest.match(/^\\(mathrm|text|mathbf|mathit|operatorname)\s*\{/))) {   // words, not variables
+      let j = m[0].length, depth = 1;
+      while (j < rest.length && depth) {
+        if (rest[j] === '\\') { j += 2; continue; }
+        if (rest[j] === '{') depth++; else if (rest[j] === '}') depth--;
+        j++;
+      }
+      out += rest.slice(0, j); i += j;
+    } else if ((m = rest.match(/^\\[A-Za-z]+/))) {
+      out += m[0] in map ? wrap(m[0]) : m[0]; i += m[0].length;
+    } else if (rest[0] === '\\') {
+      out += rest.slice(0, 2); i += 2;
+    } else if ((m = rest.match(/^[A-Za-z]+/))) {
+      const run = m[0];
+      const name = names.find(n => n.length >= run.length && rest.startsWith(n) && !/[A-Za-z]/.test(rest[n.length] || ''));
+      if (name) { out += wrap(name); i += name.length; } else { out += run; i += run.length; }
+    } else { out += rest[0]; i++; }
+  }
+  return out;
+}
+function tex(s, ctx) {
+  try { return katex.renderToString(ctx ? markVars(s, scope(ctx)) : s, { throwOnError: false, trust: true, strict: 'ignore' }); }
+  catch (e) { return '<code>' + esc(s) + '</code>'; }
+}
+function chip(name, live) {
+  const kind = SHEETS[name] ? SHEETS[name].kind : 'new';
+  const sup = kind === 'own' ? '' : '<sup>' + kind + '</sup>';
+  return live
+    ? `<button type="button" class="ref ref-${kind}" data-ref="${name}" aria-expanded="false">${name}${sup}</button>`
+    : `<span class="ref ref-${kind}">${name}${sup}</span>`;
+}
+function inline(text, live = true, ctx) {
+  return text.split(/(\$[^$]+\$)/).map(part => {
+    if (part.length > 2 && part[0] === '$' && part[part.length - 1] === '$') return tex(part.slice(1, -1), ctx);
+    return esc(part)
+      .replace(/@([A-Za-z_]\w*(?:\.\w+)*)/g, (m, n) => chip(n, live))
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  }).join('');
+}
+
+// ---- components
+function el(tag, cls, html) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+}
+const KIND_TAG = { lib: 'library', new: 'to be written' };
+function tags(s) {
+  let t = '';
+  if (s.type !== 'fn') t += `<span class="tag">${s.type}</span>`;
+  if (KIND_TAG[s.kind]) t += `<span class="tag">${KIND_TAG[s.kind]}</span>`;
+  return t;
+}
+function membersOf(name) {
+  return Object.values(SHEETS).filter(s =>
+    s.name.startsWith(name + '.') && !s.name.slice(name.length + 1).includes('.'));
+}
+function renderAttrs(attrs, card, ctx) {
+  const box = el('div', 'contract');
+  let prev = null;
+  for (const [k, v] of attrs) {
+    if (card && k === 'why') continue;
+    const row = el('div', 'row k-' + k,
+      `<div class="rowline"><span class="key">${k === prev ? '' : k}</span><span class="val">${inline(v, !card, ctx)}</span></div><div class="slot"></div>`);
+    row.dataset.host = '';
+    box.append(row);
+    prev = k;
+  }
+  return box;
+}
+function renderSteps(steps, prefix, ctx) {
+  const ol = el('ol', 'steps');
+  steps.forEach((st, i) => {
+    const num = prefix + (i + 1);
+    const deep = st.attrs.length || st.steps.length;
+    const marker = deep
+      ? `<button type="button" class="num tog" aria-expanded="false" aria-label="Step ${num}, show detail">${num}<span class="car">▸</span></button>`
+      : `<span class="num">${num}</span>`;
+    const li = el('li', 'step', `<div class="line">${marker}<span class="txt">${inline(st.text, true, ctx)}</span></div><div class="slot"></div>`);
+    li.dataset.host = '';
+    if (deep) {
+      const sub = el('div', 'sub');
+      sub.hidden = true;
+      if (st.attrs.length) sub.append(renderAttrs(st.attrs, false, ctx));
+      if (st.steps.length) sub.append(renderSteps(st.steps, num + '.', ctx));
+      li.append(sub);
+    }
+    ol.append(li);
+  });
+  return ol;
+}
+function renderMembers(s) {
+  const ms = membersOf(s.name);
+  if (!ms.length) return null;
+  const label = s.type === 'protocol' ? 'roles' : s.type === 'role' ? 'handlers' : 'methods';
+  const box = el('div', 'members', `<div class="mlabel">${label}</div>`);
+  for (const m of ms) {
+    const row = el('div', 'member',
+      `<button type="button" class="mrow" aria-expanded="false" data-member="${m.name}"><span class="car">▸</span><span class="sig">${tex(m.sig || m.name, m)}</span><span class="mdoc">${m.doc ? inline(m.doc, false, m) : ''}</span>${m.cost ? `<span class="cost">${tex(m.cost, m)}</span>` : ''}${tags(m)}</button><div class="slot"></div>`);
+    row.dataset.host = '';
+    box.append(row);
+  }
+  return box;
+}
+// mode: 'full' | 'bare' (no header, used under a member row) | 'card' (contract only, used on hover)
+function renderSheet(name, mode = 'full') {
+  const s = SHEETS[name];
+  const box = el('article', 'sheet');
+  if (!s) {
+    box.classList.add('kind-new');
+    box.innerHTML = `<div class="headline"><span class="ref ref-new">${esc(name)}</span><span class="tag">to be written</span></div><p class="doc">No view yet. The name states the intent.</p>`;
+    return box;
+  }
+  box.classList.add('kind-' + s.kind);
+  if (mode !== 'bare') {
+    box.append(el('header', 'head',
+      `<div class="headline"><span class="sig">${tex(s.sig || s.name, s)}</span>${s.cost ? `<span class="cost">${tex(s.cost, s)}</span>` : ''}${tags(s)}</div>${s.doc ? `<p class="doc">${inline(s.doc, mode !== 'card', s)}</p>` : ''}`));
+  }
+  if (s.attrs.length) box.append(renderAttrs(s.attrs, mode === 'card', s));
+  if (mode === 'card') {
+    const n = s.steps.length, m = membersOf(name).length;
+    if (n || m) box.append(el('div', 'hint', 'Click to read ' + (n ? n + (n === 1 ? ' step' : ' steps') : m + ' members')));
+    return box;
+  }
+  if (s.steps.length) box.append(renderSteps(s.steps, '', s));
+  const mem = renderMembers(s);
+  if (mem) box.append(mem);
+  if (!s.attrs.length && !s.steps.length && !mem) box.append(el('p', 'doc', 'Contract only, no steps written yet.'));
+  return box;
+}
+
+// ---- page
+const view = document.getElementById('view');
+const pop = document.getElementById('pop');
+const srcEl = document.getElementById('src');
+const srcNote = document.getElementById('srcnote');
+const srcBtn = document.getElementById('source');
+let tab = Object.keys(SOURCES)[0];
+
+function show() {
+  const h = location.hash.slice(1);
+  tab = Object.prototype.hasOwnProperty.call(SOURCES, h) ? h : Object.keys(SOURCES)[0];
+  document.querySelectorAll('.tabs a').forEach(a =>
+    a.getAttribute('href') === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  view.replaceChildren(renderSheet(TABS[tab]));
+  const text = SRC[tab].trim();
+  srcEl.textContent = text;
+  const lines = text.split('\n').filter(l => l.trim()).length;
+  const count = Object.keys(parse(text, tab).views).length;
+  srcNote.textContent = IS_DEMO ? `What the agent wrote for this tab: ${count} views in ${lines} lines of plain text.` : `What the agent wrote: ${count} views in ${lines} lines of plain text.`;
+  hidePop();
+}
+function toggleSlot(btn, name, mode) {
+  const slot = btn.closest('[data-host]').querySelector(':scope > .slot');
+  const open = [...slot.children].find(c => c.dataset.emb === name);
+  if (open) { open.remove(); btn.setAttribute('aria-expanded', 'false'); return; }
+  const sheet = renderSheet(name, mode);
+  sheet.classList.add(mode === 'bare' ? 'bare' : 'embedded');
+  sheet.dataset.emb = name;
+  slot.append(sheet);
+  btn.setAttribute('aria-expanded', 'true');
+}
+view.addEventListener('click', e => {
+  if (matchMedia('(hover: none)').matches && e.target.closest('[data-v]')) {   // touch: tap a variable to read it
+    showPop(popFor(e.target));
+    return;
+  }
+  const tog = e.target.closest('.tog');
+  if (tog) {
+    const sub = tog.closest('.step').querySelector(':scope > .sub');
+    sub.hidden = !sub.hidden;
+    tog.setAttribute('aria-expanded', String(!sub.hidden));
+    return;
+  }
+  const mrow = e.target.closest('.mrow');
+  if (mrow) { toggleSlot(mrow, mrow.dataset.member, 'bare'); return; }
+  const ref = e.target.closest('button.ref');
+  if (ref) { hidePop(); toggleSlot(ref, ref.dataset.ref, 'full'); }
+});
+
+function varCard(index) {
+  const v = VARS[index];
+  return el('div', 'sheet varcard', `<span class="sig">${tex(v.name)}</span><span>${inline(v.desc, false)}</span>`);
+}
+function popFor(target) {
+  const ref = target.closest('button.ref');
+  if (ref) return [ref, renderSheet(ref.dataset.ref, 'card')];
+  const v = target.closest('[data-v]');
+  return v ? [v, varCard(v.dataset.v)] : null;
+}
+function showPop([anchor, card]) {
+  pop.replaceChildren(card);
+  pop.hidden = false;
+  const r = anchor.getBoundingClientRect(), p = pop.getBoundingClientRect();
+  const left = Math.max(12, Math.min(r.left, innerWidth - p.width - 12));
+  const below = r.bottom + 8;
+  const top = below + p.height > innerHeight - 8 && r.top - p.height - 8 > 0 ? r.top - p.height - 8 : below;
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+}
+function hidePop() { pop.hidden = true; }
+for (const [on, off] of [['mouseover', 'mouseout'], ['focusin', 'focusout']]) {
+  view.addEventListener(on, e => { const hit = popFor(e.target); if (hit) showPop(hit); });
+  view.addEventListener(off, e => { if (e.target.closest('button.ref, [data-v]')) hidePop(); });
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') hidePop(); });
+addEventListener('scroll', hidePop, { passive: true });
+
+document.getElementById('expand').addEventListener('click', () => {
+  for (let pass = 0; pass < 8; pass++) {
+    const closed = view.querySelectorAll('.tog[aria-expanded="false"], .mrow[aria-expanded="false"]');
+    if (!closed.length) break;
+    closed.forEach(b => b.click());
+  }
+});
+document.getElementById('collapse').addEventListener('click', show);
+srcBtn.addEventListener('click', () => {
+  const open = srcEl.hidden;
+  srcEl.hidden = srcNote.hidden = !open;
+  srcBtn.setAttribute('aria-expanded', String(open));
+  srcBtn.textContent = open ? 'Hide source' : 'Show source';
+});
+
+for (const key of Object.keys(SOURCES)) Object.assign(SHEETS, parse(SOURCES[key].trim(), key).views);
+addEventListener('hashchange', show);
+show();
+
+</script>
+</body>
+</html>
