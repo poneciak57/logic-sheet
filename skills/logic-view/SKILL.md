@@ -10,7 +10,7 @@ Before code or tests, read `references/dsl.md` and the closest example in `examp
 ## Write
 
 - Main view: signature, cost (state unknown bounds), assumptions, guarantees, short steps. Nest only details needed to check the logic.
-- Mark views `own`, `lib`, or `new`. For `lib`, state the behavior and assumptions relied on.
+- Mark views `own`, `lib`, or `new`. For `lib`, state the behavior relied on. Keep each call's assumptions clear in its view or at the call.
 - Use `var:` only for names still unclear after reading the signature and state. `state:` names stored data; layout rules and other relations belong in `inv:`.
 - Keep assumptions to what changes the logic or cost, usually one short line. Put guarantees in `ensure:`. A step says what happens in a short sentence; summarize the operation instead of transcribing its branches and variable updates.
 - Say each fact once, including across contracts and steps. Shared assumptions belong in the parent. The member list already shows the API. Default to no `why:`; add one short clause only to explain a surprising step, never a policy choice or the step itself.
