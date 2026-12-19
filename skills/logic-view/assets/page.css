@@ -66,7 +66,7 @@ button.num{color:var(--accent)}
 .mrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;width:100%;text-align:left;padding:4px 6px;border-radius:5px}
 .mrow:hover{background:var(--bg)}
 .mrow .car{color:var(--accent);margin:0}
-.mdoc{color:var(--muted);flex:1 1 220px}
+.mrow .sig{margin-right:auto}
 #pop{position:fixed;z-index:10;max-width:min(460px,calc(100vw - 24px));pointer-events:none;box-shadow:0 6px 24px rgb(0 0 0 / .18)}
 #pop .sheet{border-color:var(--accent);padding:10px 12px;gap:6px}
 [data-v]{cursor:help;border-radius:3px}

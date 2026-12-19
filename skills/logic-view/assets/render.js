@@ -134,7 +134,7 @@ function renderMembers(s) {
   const box = el('div', 'members', `<div class="mlabel">${label}</div>`);
   for (const m of ms) {
     const row = el('div', 'member',
-      `<button type="button" class="mrow" aria-expanded="false" data-member="${m.name}"><span class="car">▸</span><span class="sig">${tex(m.sig || m.name, m)}</span><span class="mdoc">${m.doc ? inline(m.doc, false, m) : ''}</span>${m.cost ? `<span class="cost">${tex(m.cost, m)}</span>` : ''}${tags(m)}</button><div class="slot"></div>`);
+      `<button type="button" class="mrow" aria-expanded="false" data-member="${m.name}"><span class="car">▸</span><span class="sig">${tex(m.sig || m.name, m)}</span>${m.cost ? `<span class="cost">${tex(m.cost, m)}</span>` : ''}${tags(m)}</button><div class="slot"></div>`);
     row.dataset.host = '';
     box.append(row);
   }
@@ -153,8 +153,9 @@ function renderSheet(name, mode = 'full') {
   if (mode !== 'bare') {
     box.append(el('header', 'head',
       `<div class="headline"><span class="sig">${tex(s.sig || s.name, s)}</span>${s.cost ? `<span class="cost">${tex(s.cost, s)}</span>` : ''}${tags(s)}${mode === 'card' ? '' : whys(s.attrs)}</div>${s.doc ? `<p class="doc">${inline(s.doc, mode !== 'card', s)}</p>` : ''}`));
-  } else if (whys(s.attrs)) {
-    box.append(el('div', 'headline bare-why', whys(s.attrs)));
+  } else {
+    if (s.doc) box.append(el('p', 'doc', inline(s.doc, true, s)));
+    if (whys(s.attrs)) box.append(el('div', 'headline bare-why', whys(s.attrs)));
   }
   const regularAttrs = s.attrs.filter(([k]) => k !== 'why');
   if (regularAttrs.length) box.append(renderAttrs(regularAttrs, mode === 'card', s));
