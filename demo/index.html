@@ -77,7 +77,7 @@ button.num{color:var(--accent)}
 .mrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;width:100%;text-align:left;padding:4px 6px;border-radius:5px}
 .mrow:hover{background:var(--bg)}
 .mrow .car{color:var(--accent);margin:0}
-.mdoc{color:var(--muted);flex:1 1 220px}
+.mrow .sig{margin-right:auto}
 #pop{position:fixed;z-index:10;max-width:min(460px,calc(100vw - 24px));pointer-events:none;box-shadow:0 6px 24px rgb(0 0 0 / .18)}
 #pop .sheet{border-color:var(--accent);padding:10px 12px;gap:6px}
 [data-v]{cursor:help;border-radius:3px}
@@ -410,7 +410,7 @@ function renderMembers(s) {
   const box = el('div', 'members', `<div class="mlabel">${label}</div>`);
   for (const m of ms) {
     const row = el('div', 'member',
-      `<button type="button" class="mrow" aria-expanded="false" data-member="${m.name}"><span class="car">▸</span><span class="sig">${tex(m.sig || m.name, m)}</span><span class="mdoc">${m.doc ? inline(m.doc, false, m) : ''}</span>${m.cost ? `<span class="cost">${tex(m.cost, m)}</span>` : ''}${tags(m)}</button><div class="slot"></div>`);
+      `<button type="button" class="mrow" aria-expanded="false" data-member="${m.name}"><span class="car">▸</span><span class="sig">${tex(m.sig || m.name, m)}</span>${m.cost ? `<span class="cost">${tex(m.cost, m)}</span>` : ''}${tags(m)}</button><div class="slot"></div>`);
     row.dataset.host = '';
     box.append(row);
   }
@@ -429,8 +429,9 @@ function renderSheet(name, mode = 'full') {
   if (mode !== 'bare') {
     box.append(el('header', 'head',
       `<div class="headline"><span class="sig">${tex(s.sig || s.name, s)}</span>${s.cost ? `<span class="cost">${tex(s.cost, s)}</span>` : ''}${tags(s)}${mode === 'card' ? '' : whys(s.attrs)}</div>${s.doc ? `<p class="doc">${inline(s.doc, mode !== 'card', s)}</p>` : ''}`));
-  } else if (whys(s.attrs)) {
-    box.append(el('div', 'headline bare-why', whys(s.attrs)));
+  } else {
+    if (s.doc) box.append(el('p', 'doc', inline(s.doc, true, s)));
+    if (whys(s.attrs)) box.append(el('div', 'headline bare-why', whys(s.attrs)));
   }
   const regularAttrs = s.attrs.filter(([k]) => k !== 'why');
   if (regularAttrs.length) box.append(renderAttrs(regularAttrs, mode === 'card', s));

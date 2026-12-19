@@ -61,7 +61,7 @@ Write head keys unindented, directly under the header.
 |---|---|---|---|
 | `sig` | LaTeX without `$`, e.g. `\mathrm{relax}(u, v)` | yes, in every view | headline and member row |
 | `cost` | LaTeX without `$`, e.g. `O(\log V)` | no | right of the headline |
-| `doc` | one line of text with inline forms | no | under the headline and in the hover card |
+| `doc` | one line of text with inline forms | no | under the headline and in the hover card; in member lists, first in the expanded part |
 | `type` | `struct`, `role` or `protocol`; leave out for a function | no | tag with the type; members listed as methods, handlers (role) or roles (protocol) |
 | `var` | `name \| one sentence`; name as written in math: `d`, `\delta`, `n_p` | no, repeatable | nothing in the body; each variable's meaning on hover over its name in math |
 
