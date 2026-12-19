@@ -4,6 +4,24 @@ A reading format for logic-dense code: an agent writes a **logic view** before c
 
 The source is plain text in a small DSL, stored in a `.view` file. The renderer makes a standalone HTML page with the source and renderer embedded. The first view in the file is the top level. Hover a method name for its contract or a variable for its meaning; click a method name to open its view inline. Numbered steps can open further detail. The legend sits below the view, and the page follows the system's light or dark mode.
 
+## Install for a project
+
+The whole `skills/logic-view/` folder is the skill. You need Git and Node.js. These commands create a clone and a new project beside it, then link the skill for both Claude Code and Codex:
+
+```sh
+git clone https://github.com/poneciak57/logic-view.git logic-view
+logic_view_skill="$(pwd)/logic-view/skills/logic-view"
+mkdir indexed-heap
+cd indexed-heap
+mkdir -p .claude/skills .agents/skills
+ln -s "$logic_view_skill" .claude/skills/logic-view
+ln -s "$logic_view_skill" .agents/skills/logic-view
+```
+
+For an existing project, run the clone and variable lines from its parent directory, then replace `mkdir indexed-heap` and `cd indexed-heap` with `cd` to that project's root. Keep the clone in place: the links use its files. Start a new Claude Code or Codex session in the target project after linking the skill. The project locations and invocation syntax follow the [Claude Code skills documentation](https://code.claude.com/docs/en/skills) and [Codex skills documentation](https://learn.chatgpt.com/docs/build-skills).
+
+Explicitly invoke it for a task with `/logic-view <task>` in Claude Code or `$logic-view <task>` in Codex. Explicit invocation is the reliable workflow; automatic selection depends on the agent and task description and has not been tested here. The skill writes the `.view` and rendered `.html` beside the task plan when the project has a plan location, or under `logic-view/` at the project root when it does not. It repairs parser errors and rerenders, then gives you the HTML page and 3–5 points where it is uncertain, and stops for your approval before writing code.
+
 ## In this repo
 
 - [`skills/logic-view/assets/`](skills/logic-view/assets/): the shared parser, browser renderer, styles and page template.
