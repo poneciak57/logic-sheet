@@ -76,8 +76,8 @@ Rows are repeatable and keep their order. Unindented rows belong to the view; ro
 | `inv` | what always holds: for the view, or for every round of a step | `inv: $\forall v \in S:\ d_v = \delta(s,v)$` |
 | `dec` | a quantity that shrinks each round, so the step ends | `dec: $\|Q\|$ + number of edges not yet relaxed` |
 | `fx` | side effects and consequences a caller must know | `fx: may push to $Q$; the old entry for $v$ stays and becomes stale` |
-| `why` | the reason a step is correct; left out of the hover card | `why: this write is the commit point; ...` |
-| `state` | the state a struct or role holds | `state: $dec \in \{\bot,\ commit,\ abort\}$, in the log` |
+| `why` | a non-obvious reason, in one short clause; left out of the hover card | `why: this write is the commit point` |
+| `state` | stored data of a struct or role; put layout rules and relations in `inv` | `state: $dec \in \{\bot,\ commit,\ abort\}$, in the log` |
 | `msg` | one message of a protocol, with sender and receiver | `msg: $\mathrm{Prepare}(tx)$, $C \to$ every $P_i$` |
 | `def` | accepted key; no example uses it yet | — |
 
