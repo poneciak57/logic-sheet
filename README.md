@@ -2,7 +2,7 @@
 
 A reading format for logic-dense code: an agent writes a **logic view** before coding, and a human reads and approves the logic. A view is compact pseudocode with assumptions, guarantees and invariants in LaTeX. It is an abstraction for discussion, with no formal verification.
 
-The source is plain text in a small DSL, stored in a `.view` file. The renderer makes a standalone HTML page with the source and renderer embedded. The first view in the file is the top level. Hover a method name for its contract or a variable for its meaning; click a method name to open its view inline. Numbered steps can open further detail. The legend sits below the view, and the page follows the system's light or dark mode.
+The source is plain text in a small DSL, stored in a `.view` file. The renderer makes a standalone HTML page with the source and renderer embedded. The first view in the file is the top level. Hover a method name for its contract or a variable for its meaning; click a method name to open its view inline. Reasons stay behind a small `?` marker: hover, focus or click to read them. Numbered steps can open further detail. The legend sits below the view, and the page follows the system's light or dark mode.
 
 ## Install for a project
 

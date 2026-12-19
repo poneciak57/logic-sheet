@@ -90,7 +90,7 @@ function renderAttrs(attrs, card, ctx) {
   const box = el('div', 'contract');
   let prev = null;
   for (const [k, v] of attrs) {
-    if (card && k === 'why') continue;
+    if (k === 'why') continue;
     const row = el('div', 'row k-' + k,
       `<div class="rowline"><span class="key">${k === prev ? '' : k}</span><span class="val">${inline(v, !card, ctx)}</span></div><div class="slot"></div>`);
     row.dataset.host = '';
@@ -99,20 +99,27 @@ function renderAttrs(attrs, card, ctx) {
   }
   return box;
 }
+function whys(attrs) {
+  const reasons = attrs.filter(([k]) => k === 'why').map(([, text]) => text);
+  return reasons.map((text, i) =>
+    `<button type="button" class="why" aria-label="Why${reasons.length > 1 ? ' ' + (i + 1) : ''}" aria-describedby="pop" data-why="${esc(text)}">?</button>`
+  ).join('');
+}
 function renderSteps(steps, prefix, ctx) {
   const ol = el('ol', 'steps');
   steps.forEach((st, i) => {
     const num = prefix + (i + 1);
-    const deep = st.attrs.length || st.steps.length;
+    const regularAttrs = st.attrs.filter(([k]) => k !== 'why');
+    const deep = regularAttrs.length || st.steps.length;
     const marker = deep
       ? `<button type="button" class="num tog" aria-expanded="false" aria-label="Step ${num}, show detail">${num}<span class="car">▸</span></button>`
       : `<span class="num">${num}</span>`;
-    const li = el('li', 'step', `<div class="line">${marker}<span class="txt">${inline(st.text, true, ctx)}</span></div><div class="slot"></div>`);
+    const li = el('li', 'step', `<div class="line">${marker}<span class="txt">${inline(st.text, true, ctx)}${whys(st.attrs)}</span></div><div class="slot"></div>`);
     li.dataset.host = '';
     if (deep) {
       const sub = el('div', 'sub');
       sub.hidden = true;
-      if (st.attrs.length) sub.append(renderAttrs(st.attrs, false, ctx));
+      if (regularAttrs.length) sub.append(renderAttrs(regularAttrs, false, ctx));
       if (st.steps.length) sub.append(renderSteps(st.steps, num + '.', ctx));
       li.append(sub);
     }
@@ -145,9 +152,12 @@ function renderSheet(name, mode = 'full') {
   box.classList.add('kind-' + s.kind);
   if (mode !== 'bare') {
     box.append(el('header', 'head',
-      `<div class="headline"><span class="sig">${tex(s.sig || s.name, s)}</span>${s.cost ? `<span class="cost">${tex(s.cost, s)}</span>` : ''}${tags(s)}</div>${s.doc ? `<p class="doc">${inline(s.doc, mode !== 'card', s)}</p>` : ''}`));
+      `<div class="headline"><span class="sig">${tex(s.sig || s.name, s)}</span>${s.cost ? `<span class="cost">${tex(s.cost, s)}</span>` : ''}${tags(s)}${mode === 'card' ? '' : whys(s.attrs)}</div>${s.doc ? `<p class="doc">${inline(s.doc, mode !== 'card', s)}</p>` : ''}`));
+  } else if (whys(s.attrs)) {
+    box.append(el('div', 'headline bare-why', whys(s.attrs)));
   }
-  if (s.attrs.length) box.append(renderAttrs(s.attrs, mode === 'card', s));
+  const regularAttrs = s.attrs.filter(([k]) => k !== 'why');
+  if (regularAttrs.length) box.append(renderAttrs(regularAttrs, mode === 'card', s));
   if (mode === 'card') {
     const n = s.steps.length, m = membersOf(name).length;
     if (n || m) box.append(el('div', 'hint', 'Click to read ' + (n ? n + (n === 1 ? ' step' : ' steps') : m + ' members')));
@@ -192,6 +202,8 @@ function toggleSlot(btn, name, mode) {
   btn.setAttribute('aria-expanded', 'true');
 }
 view.addEventListener('click', e => {
+  const why = e.target.closest('button.why');
+  if (why) { showPop(popFor(why)); return; }
   if (matchMedia('(hover: none)').matches && e.target.closest('[data-v]')) {   // touch: tap a variable to read it
     showPop(popFor(e.target));
     return;
@@ -214,6 +226,8 @@ function varCard(index) {
   return el('div', 'sheet varcard', `<span class="sig">${tex(v.name)}</span><span>${inline(v.desc, false)}</span>`);
 }
 function popFor(target) {
+  const why = target.closest('button.why');
+  if (why) return [why, el('div', 'sheet whycard', `<span>${inline(why.dataset.why, false)}</span>`)];
   const ref = target.closest('button.ref');
   if (ref) return [ref, renderSheet(ref.dataset.ref, 'card')];
   const v = target.closest('[data-v]');
@@ -232,7 +246,7 @@ function showPop([anchor, card]) {
 function hidePop() { pop.hidden = true; }
 for (const [on, off] of [['mouseover', 'mouseout'], ['focusin', 'focusout']]) {
   view.addEventListener(on, e => { const hit = popFor(e.target); if (hit) showPop(hit); });
-  view.addEventListener(off, e => { if (e.target.closest('button.ref, [data-v]')) hidePop(); });
+  view.addEventListener(off, e => { if (e.target.closest('button.ref, button.why, [data-v]')) hidePop(); });
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') hidePop(); });
 addEventListener('scroll', hidePop, { passive: true });
