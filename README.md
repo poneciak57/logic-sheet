@@ -1,4 +1,4 @@
-# logic-sheet
+# logic-view
 
 A reading format for logic-dense code: the agent writes the logic down first, a human approves it, and only then is code written.
 This file states the intent; the working prototype is in [`prototypes/`](prototypes/).
