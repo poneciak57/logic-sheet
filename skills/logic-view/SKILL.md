@@ -5,18 +5,19 @@ description: Before implementing a logic-dense algorithm, data structure, protoc
 
 # Logic view
 
-Before code or tests, read `references/dsl.md` and the closest example in `examples/`. A `.view` is the simplest text that lets a reader check the logic, not a proof. Match the example's density; use one short line when enough.
+Before code or tests, read `references/dsl.md` and the closest example in `examples/`. These rules help readers who know basic data structures and roughly 90% of notation quickly understand difficult logic in Lamport's spirit: enough to follow, without a wall of text. Examples set density; rules below set shape and steps.
 
 ## Write
 
-- Main view: signature, cost (state unknown bounds), assumptions, guarantees, short steps. Nest only details needed to check the logic.
-- Mark views `own`, `lib`, or `new`. For `lib`, state the behavior relied on. Keep each call's assumptions clear in its view or at the call.
-- Give every variable a `var:` with its meaning; it appears only on hover. `state:` names stored data; layout rules and other relations belong in `inv:`.
-- Keep assumptions to what changes the logic or cost, usually one short line. Put guarantees in `ensure:`. A step says what happens in a short sentence; summarize the operation instead of transcribing its branches and variable updates.
-- Say each fact once, including across contracts and steps. Shared assumptions belong in the parent. The member list already shows the API. Add `why:` wherever a reason helps, in one short sentence; it stays behind a marker.
-- Write short sentences in the conversation language; use LaTeX where precision helps. Use abstract data and errors, without programming-language names, library types, exception names or file names.
+- Each `own` view has signature, cost (state unknown bounds), and one short `doc:` purpose. Add only needed assumptions and steps; cover requested behavior and essential helpers, avoiding extra API or machinery.
+- `doc:` states purpose, `ensure:` result, and steps mechanism. Changing or returning views need `ensure:`; constructors state initial structure. `assume:` holds preconditions. Share common assumptions and effects in the parent. `fx:` adds only caller-visible structure effects beyond `ensure:`.
+- Mark views `own`, `lib`, or `new`. For `lib`, state relied-on behavior. Clarify call assumptions in its view or at the call.
+- Every variable, including type parameters, has a `var:` meaning shown on hover. `state:` names stored data; layout rules and other relations go in `inv:`.
+- Keep logic/cost assumptions short. One step summarizes one logical operation, not each field write; don't transcribe field or branch updates. Split sequential actions joined by `and`, `then`, or semicolons, including in examples. Separate container mutations (insertions, removals, exchanges, or replacements) from map/index writes; one abstract index-repair step may summarize related entries, including in key/value maps. `return @mutator` takes a call step and a separate return step.
+- State each fact once. The member list shows the API. Add a short `why:` only for a reason not clear from the contract or step; keep it behind a marker.
+- Write in the conversation language; use precise LaTeX. Use abstract data and errors; omit programming-language names, library types, exception names, and file names. One short sentence per row; no paragraphs in `assume`, `ensure`, `doc`, or steps.
 
-Before rendering, reread and trim: cut repeated facts, shorten each sentence, and separate state from invariants. No paragraphs in assumptions, guarantees, descriptions or steps. Keep only what the reader needs to check the logic. Follow the DSL in `references/dsl.md`.
+Before rendering, check docs/results, every variable meaning, one logical action per step, and brevity. Match same-scope example density by shortening rows, never dropping required content or combining actions. Follow the DSL.
 
 Save the `.view` beside the task plan, or in `logic-view/` at the project root if there is no plan location. Do not commit.
 
