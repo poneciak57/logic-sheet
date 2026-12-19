@@ -25,6 +25,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tools button:hover,.tabs a:hover{color:var(--ink)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin-top:12px}
 .legend .ref{cursor:default}
+.why{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;border:1px solid var(--line);border-radius:50%;font:500 11px var(--mono);line-height:1;color:var(--muted);vertical-align:baseline;cursor:help}
+.why:hover,.why:focus-visible{color:var(--accent);border-color:var(--accent)}
+.bare-why{justify-content:flex-end}
 
 
 .sheet{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
@@ -70,5 +73,6 @@ button.num{color:var(--accent)}
 [data-v]:hover{background:color-mix(in srgb,var(--inv) 22%,transparent)}
 .varcard{flex-direction:row!important;align-items:baseline;gap:10px!important}
 #pop .hint{font-size:12px;color:var(--muted)}
+#pop .whycard{font-style:italic;color:var(--muted)}
 #src{margin:12px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font:12.5px/1.5 var(--mono);overflow-x:auto;white-space:pre;tab-size:2}
 .srcnote{font-size:13px;color:var(--muted);margin:14px 0 0}
