@@ -127,7 +127,7 @@ The render command, [`scripts/render.mjs`](../scripts/render.mjs), checks the fi
 ```
 paxos.view:14: error: unknown key "invariant"
   line: invariant: $n_p > n_a$
-  fix:  use one of assume, ensure, inv, dec, fx, why, state, msg, def; did you mean "inv"?
+  fix:  use one of sig, cost, doc, type, var, assume, ensure, inv, dec, fx, why, state, msg, def; did you mean "inv"?
 ```
 
 | Level | Effect |
