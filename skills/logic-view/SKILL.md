@@ -5,33 +5,27 @@ description: Before implementing a logic-dense algorithm, data structure, protoc
 
 # Logic view
 
-For logic-dense work, make a `.view` before writing implementation or tests. Read `references/dsl.md` and the closest example in `examples/` first. The view is a compact explanation for discussion, not a proof or a formal guarantee.
+Before code or tests, read `references/dsl.md` and the closest example in `examples/`. A `.view` is the simplest text that lets a reader check the logic, not a proof. Match the example's density; use one short line when enough.
 
-## Write the view
+## Write
 
-- Put the main view first. Make it readable on its own: signature, cost (state any unknown bound), assumptions, guarantees, and a few short steps. Put detail in nested steps or named views.
-- Mark each named view `own` (written here), `lib` (provided elsewhere), or `new` (not implemented yet). For a `lib` view, state what the design relies on.
-- Give every variable a one-sentence meaning with `var:`. For each called function, make its assumptions clear in its view or at the call site.
-- For every nontrivial step, include an invariant or explain why the step is valid. Use plain language in the conversation language; use LaTeX where precision helps.
-- Do not claim the view proves correctness or guarantees behavior. Keep the DSL syntax and keys as described in `references/dsl.md`.
+- Main view: signature, cost (state unknown bounds), assumptions, guarantees, short steps. Nest only details needed to check the logic.
+- Mark views `own`, `lib`, or `new`. For `lib`, state the behavior relied on. Keep each call's assumptions clear in its view or at the call.
+- Use `var:` only for names still unclear after reading the signature and state. `state:` names stored data; layout rules and other relations belong in `inv:`.
+- Keep assumptions to what changes the logic or cost, usually one short line. Put guarantees in `ensure:`. A step says what happens in a short sentence; summarize the operation instead of transcribing its branches and variable updates.
+- Say each fact once, including across contracts and steps. Shared assumptions belong in the parent. The member list already shows the API. Default to no `why:`; add one short clause only to explain a surprising step, never a policy choice or the step itself.
+- Write short sentences in the conversation language; use LaTeX where precision helps. Use abstract data and errors, without programming-language names, library types, exception names or file names.
 
-Save the `.view` beside the existing task plan. If the project has no task-plan location, use `logic-view/` in the project root. Do not create commits.
+Before rendering, reread and trim: cut repeated facts (also in `var:`), shorten each sentence, separate state from invariants, and drop obvious `why` rows. Keep only what the reader needs to check the logic. Follow the DSL in `references/dsl.md`.
 
-## Render and hand off
+Save the `.view` beside the task plan, or in `logic-view/` at the project root if there is no plan location. Do not commit.
 
-Resolve the folder containing this `SKILL.md` as `skill_dir`, then run this command with the actual `.view` path:
+## Render and review
+
+Render the actual view path; `skill_dir` is the folder containing this `SKILL.md`:
 
 ```sh
 node "<skill_dir>/scripts/render.mjs" "<task .view>"
 ```
 
-For example, if this file is at `skills/logic-view/SKILL.md` in the project:
-
-```sh
-skill_dir="skills/logic-view"
-node "$skill_dir/scripts/render.mjs" "logic-view/indexed-heap.view"
-```
-
-If parsing reports errors, correct the `.view` and render again until there are none. Fix warnings; if a warning is intentional, disclose it to the owner. Then report the actual HTML path and 3–5 places you are least sure about. Stop and wait for the owner's explicit approval before writing code. A request to design and implement does not waive this wait; proceed without waiting only when the task explicitly says to do so.
-
-If the owner gives feedback, revise the view, render it again, name the changed steps, and stop for review. After approval, implement according to the view and its names. If implementation needs to deviate, update the view, explain the change, and get approval before making that deviation.
+Fix errors and warnings; disclose any intentional warning. Report the HTML path and 3–5 least-certain points. Wait for the owner's explicit approval before implementation, even if asked to design and implement, unless the task explicitly waives the wait. If the owner gives feedback, revise and render again, name the changed steps, and wait for review. After approval, implement from the view; if implementation requires a logic change, update the view, explain it, and get approval first.
