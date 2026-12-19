@@ -1,42 +1,31 @@
 # logic-view
 
-A reading format for logic-dense code: the agent writes the logic down first, a human approves it, and only then is code written.
-This file states the intent; the working prototype is in [`prototypes/`](prototypes/).
+A reading format for logic-dense code: an agent writes a **logic view** before coding, and a human reads and approves the logic. A view is compact pseudocode with assumptions, guarantees and invariants in LaTeX. It is an abstraction for discussion, with no formal verification.
 
-## Intent
+The source is plain text in a small DSL, stored in a `.view` file. The renderer makes a standalone HTML page with the source and renderer embedded. The first view in the file is the top level. Hover a method name for its contract or a variable for its meaning; click a method name to open its view inline. Numbered steps can open further detail. The legend sits below the view, and the page follows the system's light or dark mode.
 
-- **Problem:** when an agent designs an algorithm, a data structure or a protocol, the human gets either a wall of prose or finished code. Neither is quick to check.
-- **Goal:** before coding, the agent writes a **logic sheet**: compact pseudocode with assumptions, guarantees and invariants in LaTeX. The human reads the top level, opens only the steps they doubt, and approves.
-- **Form:** the agent writes plain text in a small DSL. A shared renderer turns it into one HTML page that becomes part of the plan.
-- **Not a verification tool.** Nothing is checked formally. Keywords are English, math is LaTeX.
+## In this repo
 
-## How a sheet reads
+- [`skills/logic-view/assets/`](skills/logic-view/assets/): the shared parser, browser renderer, styles and page template.
+- [`skills/logic-view/scripts/render.mjs`](skills/logic-view/scripts/render.mjs): a Node.js command with no packages or build step.
+- [`skills/logic-view/examples/`](skills/logic-view/examples/): the three example sources.
+- [`demo/index.html`](demo/index.html): the generated example reader with Algorithm (Dijkstra), Data structure (LRU cache) and Distributed (two-phase commit) tabs.
+- [`prototypes/index.html`](prototypes/index.html): the frozen visual reference, retaining its original wording.
 
-| Element | What it does |
-|---|---|
-| contract rows | `assume`, `ensure`, `inv`, `dec`, `fx`, `why` state what a sheet needs, guarantees and changes |
-| steps | numbered; any step can carry its own invariants, a justification and substeps (2.1, 2.2) |
-| references | a step can call a method written in this plan (`own`), from a library (`lib`), or not written yet (`new`) |
-| hover | a name shows its contract and one-line description; a variable shows a one-sentence meaning |
-| click | opens the full sheet of a referenced method inline, under the step |
+## Render a file
 
-## Prototype
+Run from the repo root, using Node.js:
 
-Open [`prototypes/index.html`](prototypes/index.html) in a browser. It needs network access for KaTeX and fonts.
-It holds the renderer and three example sheets in one file; "Show source" displays the DSL behind each one.
+```sh
+node skills/logic-view/scripts/render.mjs skills/logic-view/examples/algorithm.view
+```
 
-| Tab | Example |
-|---|---|
-| Algorithm | Dijkstra with lazy deletion |
-| Data structure | LRU cache |
-| Distributed | two-phase commit with coordinator and participant roles |
+This writes `skills/logic-view/examples/algorithm.html` next to the source. Open it directly in a browser. It has no tabs; its title is the source file name. The same command accepts any `.view` path, including an absolute path. Existing output at that path is replaced.
 
-## Deliberately out of scope
+To regenerate the committed three-example demo:
 
-- diagrams and graph views
-- automatic code-to-pseudocode summarising
-- formal proof obligations
+```sh
+node skills/logic-view/scripts/render.mjs --demo
+```
 
-## Status
-
-Early prototype.
+Open `demo/index.html` directly in a browser. Both page forms need network access for KaTeX 0.16.9 and IBM Plex fonts from the same CDNs as the prototype. The parser is shared by the command and the embedded browser page; it currently retains the prototype's permissive parsing behavior.

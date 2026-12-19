@@ -1,0 +1,47 @@
+
+== dijkstra : own
+sig: \mathrm{dijkstra}(G, s) \to d
+cost: O((V+E)\log V)
+doc: single-source shortest paths with lazy deletion from the queue
+var: G | the directed graph, with vertices $V$ and edges $E$
+var: V | vertices of $G$; inside a cost, how many there are
+var: E | edges of $G$; inside a cost, how many there are
+var: s | the source vertex
+var: w | $w(u,v)$ is the cost of the edge from $u$ to $v$
+var: d | $d_v$ is the best distance from $s$ to $v$ found so far
+var: \delta | $\delta(s,v)$ is the true shortest distance from $s$ to $v$
+var: Q | priority queue of (distance, vertex) pairs; may hold outdated pairs
+var: S | settled vertices, whose distance is final
+var: k | the distance recorded when this queue entry was pushed
+var: u | the vertex being settled this round
+var: v | any vertex; in relax, the neighbour being improved
+assume: $\forall (u,v) \in E:\ w(u,v) \ge 0$
+assume: every path length fits the integer type (else use saturating add)
+ensure: $\forall v:\ d_v = \delta(s,v)$, with $\infty$ when unreachable
+- $d_s \gets 0$, every other $d_v \gets \infty$; $Q \gets \{(0, s)\}$ in a @BinaryHeap ordered by smallest $d$
+- drain $Q$, settling one vertex per round into $S$
+  inv: $\forall v \in S:\ d_v = \delta(s,v)$
+  inv: $\forall v \notin S:\ d_v$ = shortest $s \leadsto v$ path whose interior lies in $S$
+  inv: $\forall u \in S,\ v \notin S:\ d_u \le d_v$
+  dec: $|Q|$ + number of edges not yet relaxed
+  - $(k, u) \gets Q.\mathrm{pop\_min}()$
+  - if $k > d_u$: skip, the entry is stale
+    why: $u$ was pushed again with a smaller key and is already settled
+  - $S \gets S \cup \{u\}$; for each $(u,v) \in E$: @relax $(u, v)$
+- return $d$
+
+== relax : own
+sig: \mathrm{relax}(u, v)
+cost: O(\log V)
+doc: improve $d_v$ by going through $u$
+assume: $d_u = \delta(s,u)$
+ensure: $d_v' = \min(d_v,\ d_u + w(u,v))$
+fx: may push to $Q$; the old entry for $v$ stays and becomes stale
+- if $d_u + w(u,v) < d_v$: $d_v \gets d_u + w(u,v)$; $Q.\mathrm{push}(d_v, v)$
+
+== BinaryHeap : lib
+sig: \mathrm{BinaryHeap}\langle T \rangle
+cost: \text{push, pop } O(\log n)
+doc: std::collections::BinaryHeap. A max-heap, so wrap keys in Reverse for a min-queue.
+inv: pop returns a greatest element
+fx: no decrease-key, which is why stale entries exist

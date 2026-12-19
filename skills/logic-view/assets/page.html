@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="A prototype reader for logic views: compact pseudocode with assumptions, guarantees and invariants written in LaTeX. Three examples (Dijkstra, an LRU cache, two-phase commit) can be drilled into step by step. Hovering a method name shows its contract, hovering a variable shows a one-sentence meaning, clicking a name opens it inline, and the plain-text source of each view can be shown.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+{{STYLES}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+{{HEADER}}
+</header>
+<div class="bar">
+{{TABS}}
+  <div class="tools">
+    <button id="expand" type="button">Expand all steps</button>
+    <button id="collapse" type="button">Collapse</button>
+    <button id="source" type="button" aria-expanded="false">Show source</button>
+  </div>
+</div>
+<div id="view"></div>
+<p class="srcnote" id="srcnote" hidden></p>
+<pre id="src" hidden></pre>
+<div class="legend">
+  <span><b>1 ▸</b> step with detail inside</span>
+  <span><span class="ref ref-own">name</span> written in this plan</span>
+  <span><span class="ref ref-lib">name<sup>lib</sup></span> library</span>
+  <span><span class="ref ref-new">name<sup>new</sup></span> to be written</span>
+  <span>Hover a name for its contract, click to read it.</span>
+  <span>Hover a variable for its meaning.</span>
+</div>
+<div id="pop" hidden></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+{{SCRIPTS}}
+</body>
+</html>

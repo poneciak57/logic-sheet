@@ -1,0 +1,79 @@
+
+== lru : own
+type: struct
+sig: \mathrm{Lru}\langle K, V \rangle(cap)
+doc: fixed-capacity cache that evicts the least recently used key
+var: cap | the most entries the cache may hold
+var: map | index from a key to its node, for constant-time lookup
+var: order | every node, from most to least recently used
+var: K | key type
+var: V | value type
+var: k | the key being looked up or written
+var: v | the value stored under $k$
+var: n | the list node that holds one key and its value
+state: $map: K \to \mathrm{Node}$ in a @HashMap
+state: $order$: doubly linked list of nodes, front = most recent
+inv: $1 \le cap$ and $|map| \le cap$
+inv: $\mathrm{keys}(map) = \{ n.key : n \in order \}$, no key twice in $order$
+inv: $order$ is sorted by last access, newest first
+
+== lru.get : own
+sig: \mathrm{get}(k) \to v?
+cost: O(1)
+doc: lookup that counts as an access
+ensure: hit $\Rightarrow$ $k$ is at the front; miss $\Rightarrow$ nothing changes
+- $n \gets map[k]$, else return $\bot$
+- @lru.touch $(n)$; return $n.val$
+
+== lru.put : own
+sig: \mathrm{put}(k, v)
+cost: O(1)
+doc: insert or overwrite, counts as an access
+ensure: $map'[k] = v$ and $k$ is at the front
+ensure: at most one other key is removed, and it was the last of $order$
+- if $k \in map$: overwrite its value; @lru.touch $(n)$; return
+- if $|map| = cap$: @lru.evict $()$
+- $n \gets \mathrm{Node}(k, v)$; @list.push_front $(n)$; $map[k] \gets n$
+
+== lru.peek : new
+sig: \mathrm{peek}(k) \to v?
+cost: O(1)
+doc: lookup that does not count as an access
+ensure: nothing changes, $order$ included
+
+== lru.touch : own
+sig: \mathrm{touch}(n)
+cost: O(1)
+doc: move a node to the front
+assume: $n \in order$
+ensure: $n$ is the front; the relative order of all other nodes is unchanged
+- @list.unlink $(n)$; @list.push_front $(n)$
+
+== lru.evict : own
+sig: \mathrm{evict}() \to (k, v)
+cost: O(1)
+doc: drop the least recently used entry
+assume: $|map| \ge 1$
+ensure: the removed entry was last in $order$; $|map'| = |map| - 1$
+- $n \gets$ back of $order$; @list.unlink $(n)$; remove $map[n.key]$; return its pair
+
+== list.unlink : new
+sig: \mathrm{unlink}(n)
+cost: O(1)
+doc: detach a node from the list
+assume: $n \in order$
+ensure: $order' = order \setminus \{n\}$, other nodes keep their order
+fx: index-based arena, no raw pointers
+
+== list.push_front : new
+sig: \mathrm{push\_front}(n)
+cost: O(1)
+doc: attach a detached node as the new front
+assume: $n \notin order$
+ensure: $order' = [n] \mathbin{+\!\!+} order$
+
+== HashMap : lib
+sig: \mathrm{HashMap}\langle K, V \rangle
+cost: \text{get, insert, remove } O(1) \text{ expected}
+doc: std::collections::HashMap
+assume: $K$: Hash + Eq, and equal keys hash equally
