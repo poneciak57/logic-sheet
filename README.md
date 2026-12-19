@@ -31,14 +31,6 @@ It holds the renderer and three example sheets in one file; "Show source" displa
 | Data structure | LRU cache |
 | Distributed | two-phase commit with coordinator and participant roles |
 
-## Open questions
-
-Feedback on these is the most useful kind right now.
-
-- Is the top level of each sheet enough to approve it without expanding anything?
-- Is the ratio of LaTeX to words right?
-- Does the split into roles and handlers read well in the distributed example?
-
 ## Deliberately out of scope
 
 - diagrams and graph views
@@ -47,4 +39,4 @@ Feedback on these is the most useful kind right now.
 
 ## Status
 
-Early prototype. Next: split the prototype into a reusable renderer and separate sheet files, then write the agent skill that produces sheets before coding.
+Early prototype.

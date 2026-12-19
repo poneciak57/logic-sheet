@@ -38,7 +38,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tools{display:flex;gap:6px;flex-wrap:wrap}
 .tools button{padding:4px 10px;border:1px solid var(--line);border-radius:6px;font-size:13px;color:var(--muted)}
 .tools button:hover,.tabs a:hover{color:var(--ink)}
-.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin-bottom:12px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin-top:12px}
 .legend .ref{cursor:default}
 </style>
 <header class="top">
@@ -57,15 +57,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     <button id="source" type="button" aria-expanded="false">Show source</button>
   </div>
 </div>
-<div class="legend">
-  <span><b>1 ▸</b> step with detail inside</span>
-  <span><span class="ref ref-own">name</span> written in this plan</span>
-  <span><span class="ref ref-lib">name<sup>lib</sup></span> library</span>
-  <span><span class="ref ref-new">name<sup>new</sup></span> to be written</span>
-  <span>Hover a name for its contract, click to read it.</span>
-  <span>Hover a variable for its meaning.</span>
-</div>
-
 <style>
 .sheet{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .sheet.embedded,.sheet.bare{margin:6px 0 8px;border-left:3px solid var(--accent);border-radius:0 8px 8px 0;background:var(--bg)}
@@ -116,6 +107,14 @@ button.num{color:var(--accent)}
 <div id="view"></div>
 <p class="srcnote" id="srcnote" hidden></p>
 <pre id="src" hidden></pre>
+<div class="legend">
+  <span><b>1 ▸</b> step with detail inside</span>
+  <span><span class="ref ref-own">name</span> written in this plan</span>
+  <span><span class="ref ref-lib">name<sup>lib</sup></span> library</span>
+  <span><span class="ref ref-new">name<sup>new</sup></span> to be written</span>
+  <span>Hover a name for its contract, click to read it.</span>
+  <span>Hover a variable for its meaning.</span>
+</div>
 <div id="pop" hidden></div>
 
 </main>
