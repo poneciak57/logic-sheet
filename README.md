@@ -28,4 +28,4 @@ To regenerate the committed three-example demo:
 node skills/logic-view/scripts/render.mjs --demo
 ```
 
-Open `demo/index.html` directly in a browser. Both page forms need network access for KaTeX 0.16.9 and IBM Plex fonts from the same CDNs as the prototype. The parser is shared by the command and the embedded browser page; it currently retains the prototype's permissive parsing behavior.
+Open `demo/index.html` directly in a browser. Both page forms need network access for KaTeX 0.16.9 and IBM Plex fonts from the same CDNs as the prototype. The command and embedded browser page share the same parser; the command checks input before rendering, stops on errors, and prints warnings and information.
