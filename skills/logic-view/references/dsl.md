@@ -63,7 +63,7 @@ Write head keys unindented, directly under the header.
 | `cost` | LaTeX without `$`, e.g. `O(\log V)` | no | right of the headline |
 | `doc` | one line of text with inline forms | no | under the headline and in the hover card |
 | `type` | `struct`, `role` or `protocol`; leave out for a function | no | tag with the type; members listed as methods, handlers (role) or roles (protocol) |
-| `var` | `name \| one sentence`; name as written in math: `d`, `\delta`, `n_p` | no, repeatable | nothing in the body; the sentence on hover over the name in math |
+| `var` | `name \| one sentence`; name as written in math: `d`, `\delta`, `n_p` | no, repeatable | nothing in the body; each variable's meaning on hover over its name in math |
 
 ## Contract rows
 
@@ -76,7 +76,7 @@ Rows are repeatable and keep their order. Unindented rows belong to the view; ro
 | `inv` | what always holds: for the view, or for every round of a step | `inv: $\forall v \in S:\ d_v = \delta(s,v)$` |
 | `dec` | a quantity that shrinks each round, so the step ends | `dec: $\|Q\|$ + number of edges not yet relaxed` |
 | `fx` | side effects and consequences a caller must know | `fx: may push to $Q$; the old entry for $v$ stays and becomes stale` |
-| `why` | a non-obvious reason, in one short clause; left out of the hover card | `why: this write is the commit point` |
+| `why` | a helpful reason, in one short sentence; shown only when its `?` marker is hovered, focused or clicked | `why: this write is the commit point` |
 | `state` | stored data of a struct or role; put layout rules and relations in `inv` | `state: $dec \in \{\bot,\ commit,\ abort\}$, in the log` |
 | `msg` | one message of a protocol, with sender and receiver | `msg: $\mathrm{Prepare}(tx)$, $C \to$ every $P_i$` |
 | `def` | accepted key; no example uses it yet | — |
@@ -85,7 +85,7 @@ Rows are repeatable and keep their order. Unindented rows belong to the view; ro
 
 - A step is `- ` followed by text. The page numbers steps itself: `1`, `2`, then `2.1` for a substep.
 - Indent with spaces only; the examples use two spaces per level. A step or row indented deeper than the step above belongs to it.
-- A step with rows or substeps opens on click. Keep the top level short: the details go in substeps and in other views.
+- A step with rows other than `why`, or substeps, opens on click; `why` uses its own marker. Keep the top level short: the details go in substeps and in other views.
 
 ## Inline forms
 

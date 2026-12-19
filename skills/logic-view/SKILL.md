@@ -11,12 +11,12 @@ Before code or tests, read `references/dsl.md` and the closest example in `examp
 
 - Main view: signature, cost (state unknown bounds), assumptions, guarantees, short steps. Nest only details needed to check the logic.
 - Mark views `own`, `lib`, or `new`. For `lib`, state the behavior relied on. Keep each call's assumptions clear in its view or at the call.
-- Use `var:` only for names still unclear after reading the signature and state. `state:` names stored data; layout rules and other relations belong in `inv:`.
+- Give every variable a `var:` with its meaning; it appears only on hover. `state:` names stored data; layout rules and other relations belong in `inv:`.
 - Keep assumptions to what changes the logic or cost, usually one short line. Put guarantees in `ensure:`. A step says what happens in a short sentence; summarize the operation instead of transcribing its branches and variable updates.
-- Say each fact once, including across contracts and steps. Shared assumptions belong in the parent. The member list already shows the API. Default to no `why:`; add one short clause only to explain a surprising step, never a policy choice or the step itself.
+- Say each fact once, including across contracts and steps. Shared assumptions belong in the parent. The member list already shows the API. Add `why:` wherever a reason helps, in one short sentence; it stays behind a marker.
 - Write short sentences in the conversation language; use LaTeX where precision helps. Use abstract data and errors, without programming-language names, library types, exception names or file names.
 
-Before rendering, reread and trim: cut repeated facts (also in `var:`), shorten each sentence, separate state from invariants, and drop obvious `why` rows. Keep only what the reader needs to check the logic. Follow the DSL in `references/dsl.md`.
+Before rendering, reread and trim: cut repeated facts, shorten each sentence, and separate state from invariants. No paragraphs in assumptions, guarantees, descriptions or steps. Keep only what the reader needs to check the logic. Follow the DSL in `references/dsl.md`.
 
 Save the `.view` beside the task plan, or in `logic-view/` at the project root if there is no plan location. Do not commit.
 
